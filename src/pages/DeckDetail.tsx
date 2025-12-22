@@ -524,16 +524,16 @@ export default function DeckDetail() {
             </header>
 
             {/* Deck Languages & Actions */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-8 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-6 text-sm">
-                    <div className="flex items-center gap-2">
+            <div className="bg-white/5 border border-white/10 rounded-xl p-3 md:p-4 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-6 text-sm w-full md:w-auto">
+                    <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
                         <span className="text-gray-400">{t('Question')}:</span>
-                        <div className="relative group">
+                        <div className="relative group flex-1 sm:flex-none">
                             <select
-                                className="appearance-none bg-black/30 pl-3 pr-8 py-1.5 rounded-lg border border-white/5 text-white font-medium focus:outline-none focus:ring-1 focus:ring-purple-500 cursor-pointer hover:bg-black/50 transition-colors disabled:opacity-50"
+                                className="w-full sm:w-auto appearance-none bg-black/30 pl-3 pr-8 py-1.5 rounded-lg border border-white/5 text-white font-medium focus:outline-none focus:ring-1 focus:ring-purple-500 cursor-pointer hover:bg-black/50 transition-colors disabled:opacity-50"
                                 value={localFrontLang}
                                 onChange={(e) => handleLanguageChange('front', e.target.value)}
-                                disabled={isTranslating} // Don't disable on saving, user hates it
+                                disabled={isTranslating}
                             >
                                 {Object.values(LANG_MAP).map(lang => (
                                     <option key={lang} value={lang}>{lang === 'German' ? '🇩🇪 German' : lang === 'English' ? '🇬🇧 English' : lang === 'Polish' ? '🇵🇱 Polish' : lang === 'Spanish' ? '🇪🇸 Spanish' : lang === 'French' ? '🇫🇷 French' : lang}</option>
@@ -546,15 +546,17 @@ export default function DeckDetail() {
                             )}
                         </div>
                     </div>
-                    <div className="text-gray-600">→</div>
-                    <div className="flex items-center gap-2">
+
+                    <div className="hidden sm:block text-gray-600">→</div>
+
+                    <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
                         <span className="text-gray-400">{t('Answer')}:</span>
-                        <div className="relative group">
+                        <div className="relative group flex-1 sm:flex-none">
                             <select
-                                className="appearance-none bg-black/30 pl-3 pr-8 py-1.5 rounded-lg border border-white/5 text-white font-medium focus:outline-none focus:ring-1 focus:ring-purple-500 cursor-pointer hover:bg-black/50 transition-colors disabled:opacity-50"
+                                className="w-full sm:w-auto appearance-none bg-black/30 pl-3 pr-8 py-1.5 rounded-lg border border-white/5 text-white font-medium focus:outline-none focus:ring-1 focus:ring-purple-500 cursor-pointer hover:bg-black/50 transition-colors disabled:opacity-50"
                                 value={localBackLang}
                                 onChange={(e) => handleLanguageChange('back', e.target.value)}
-                                disabled={isTranslating} // Don't disable on saving
+                                disabled={isTranslating}
                             >
                                 {Object.values(LANG_MAP).map(lang => (
                                     <option key={lang} value={lang}>{lang === 'German' ? '🇩🇪 German' : lang === 'English' ? '🇬🇧 English' : lang === 'Polish' ? '🇵🇱 Polish' : lang === 'Spanish' ? '🇪🇸 Spanish' : lang === 'French' ? '🇫🇷 French' : lang}</option>
@@ -569,7 +571,7 @@ export default function DeckDetail() {
                     </div>
 
                     {isTranslating && (
-                        <div className="ml-4 flex items-center gap-3 text-purple-400 bg-purple-500/10 px-3 py-1.5 rounded-lg border border-purple-500/20">
+                        <div className="w-full sm:w-auto flex items-center justify-center sm:justify-start gap-3 text-purple-400 bg-purple-500/10 px-3 py-1.5 rounded-lg border border-purple-500/20">
                             <Loader2 size={16} className="animate-spin" />
                             <span className="text-sm font-medium">
                                 {t('Translating...')} {translationProgress ? `(${translationProgress.current}/${translationProgress.total})` : ''}
@@ -578,24 +580,24 @@ export default function DeckDetail() {
                     )}
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex gap-2 w-full md:w-auto">
                     <button
                         onClick={() => handleBatchGenerateAudio('front')}
                         disabled={isBatchGenerating === 'front' || isBatchGenerating === 'back' || isTranslating}
-                        className="text-xs bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-50"
+                        className="flex-1 md:flex-none justify-center text-xs bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-50"
                         title="Generate audio for all questions without audio (Cost: 5 credits/card)"
                     >
                         {isBatchGenerating === 'front' ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-                        {t('Audio for Questions')}
+                        {t('Audio Q')}
                     </button>
                     <button
                         onClick={() => handleBatchGenerateAudio('back')}
                         disabled={isBatchGenerating === 'back' || isBatchGenerating === 'front' || isTranslating}
-                        className="text-xs bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 border border-pink-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-50"
+                        className="flex-1 md:flex-none justify-center text-xs bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 border border-pink-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-50"
                         title="Generate audio for all answers without audio (Cost: 5 credits/card)"
                     >
                         {isBatchGenerating === 'back' ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-                        {t('Audio for Answers')}
+                        {t('Audio A')}
                     </button>
                 </div>
             </div>
