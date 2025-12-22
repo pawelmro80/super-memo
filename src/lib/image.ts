@@ -18,7 +18,7 @@ export function resolveCoverUrl(path: string | null | undefined): string | undef
     const cleanPath = path.startsWith('/') ? path.slice(1) : path;
 
     // Construct public URL
-    // Assumption: Bucket is 'card-assets'. We might need to make this configurable.
-    const { data } = supabase.storage.from('card-assets').getPublicUrl(cleanPath);
+    // Assumption: Bucket is 'card-images' (re-using existing bucket)
+    const { data } = supabase.storage.from('card-images').getPublicUrl(cleanPath);
     return data.publicUrl;
 }

@@ -29,7 +29,7 @@ export async function uploadMedia(
     const filePath = `${deckId}/${cardId}/${uniqueId}.${fileExt}`;
 
     const { data, error } = await supabase.storage
-        .from('card-assets')
+        .from('card-images') // Re-using existing bucket for now
         .upload(filePath, file, {
             cacheControl: '3600',
             upsert: false
