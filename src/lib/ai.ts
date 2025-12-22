@@ -120,7 +120,6 @@ export const AIService = {
             console.error('AI Audio Generation Error:', error);
             throw error;
         }
-        throw error;
     }
 },
 
