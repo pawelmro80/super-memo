@@ -373,6 +373,53 @@ export default function DeckDetail() {
         }
     };
 
+    const handleExpandDeck = async (difficulty: 'easier' | 'similar' | 'harder') => {
+        if (!deck || !id || !userId) return;
+        setIsTranslating(true); // Re-use spinner state to block UI
+
+        try {
+            // 1. Gather Context (Existing cards)
+            // Limit to last 50 cards to save tokens but give good context
+            const contextCards = cards.slice(0, 50).map(c =>
+                `${(c.content_front as any)?.text} = ${(c.content_back as any)?.text}`
+            ).join('\n');
+
+            // 2. Call AI
+            const { cards: newCards } = await AIService.expandDeck({
+                topic: deck.title,
+                difficulty,
+                currentCardsContext: contextCards,
+                frontLang: (deck.settings as any)?.frontLang,
+                backLang: (deck.settings as any)?.backLang
+            });
+
+            if (!newCards || newCards.length === 0) {
+                throw new Error("AI returned no cards.");
+            }
+
+            // 3. Insert into DB
+            const cardsToInsert = newCards.map(nc => ({
+                deck_id: id,
+                user_id: userId,
+                content_front: { text: nc.front, type: 'text' },
+                content_back: { text: nc.back, type: 'text' },
+                type: 'text'
+            }));
+
+            const { error } = await (supabase.from('cards') as any).insert(cardsToInsert);
+            if (error) throw error;
+
+            alert(t(`Success! Added ${newCards.length} ${difficulty} cards.`));
+            fetchDeckData();
+
+        } catch (e: any) {
+            console.error("Expand Deck Error:", e);
+            alert(`Failed to expand deck: ${e.message}`);
+        } finally {
+            setIsTranslating(false);
+        }
+    };
+
     const startEditingCard = (card: Card) => {
         setEditingCardId(card.id);
         const front = (card.content_front as any)?.text || '';
@@ -586,6 +633,40 @@ export default function DeckDetail() {
                     >
                         {isBatchGenerating === 'back' ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
                         {t('Audio A')}
+                    </button>
+                </div>
+            </div>
+
+            {/* Expand Deck Section */}
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-8">
+                <h3 className="text-white font-bold mb-3 flex items-center gap-2">
+                    <Sparkles size={16} className="text-yellow-400" />
+                    {t('Expand with AI')} (10 Cards = 10 Credits)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <button
+                        onClick={() => handleExpandDeck('easier')}
+                        disabled={isTranslating}
+                        className="bg-green-500/10 hover:bg-green-500/20 text-green-300 border border-green-500/30 px-4 py-3 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                        {isTranslating ? <Loader2 size={16} className="animate-spin" /> : <span>🌱</span>}
+                        {t('Add 10 Easier')}
+                    </button>
+                    <button
+                        onClick={() => handleExpandDeck('similar')}
+                        disabled={isTranslating}
+                        className="bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 px-4 py-3 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                        {isTranslating ? <Loader2 size={16} className="animate-spin" /> : <span>⚖️</span>}
+                        {t('Add 10 Similar')}
+                    </button>
+                    <button
+                        onClick={() => handleExpandDeck('harder')}
+                        disabled={isTranslating}
+                        className="bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 px-4 py-3 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                        {isTranslating ? <Loader2 size={16} className="animate-spin" /> : <span>🔥</span>}
+                        {t('Add 10 Harder')}
                     </button>
                 </div>
             </div>

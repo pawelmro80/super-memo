@@ -216,6 +216,68 @@ NO markdown. NO explanations. ONLY return the JSON.
 
             const content = data.choices[0].message.content;
             resultData = JSON.parse(content);
+
+        } else if (action === 'expand-deck') {
+            cost = 10; // Fixed cost for 10 cards
+            if ((profile.ai_credits || 0) < cost) {
+                throw new Error(`Insufficient credits. Expanding deck requires ${cost} credits.`);
+            }
+
+            const { topic, difficulty, currentCardsContext, frontLang, backLang } = payload;
+
+            let difficultyPrompt = "";
+            if (difficulty === 'easier') {
+                difficultyPrompt = "The new cards should be EASIER than the context. Focus on foundational vocabulary, simple sentence structures, and high-frequency words.";
+            } else if (difficulty === 'harder') {
+                difficultyPrompt = "The new cards should be HARDER than the context. Focus on advanced vocabulary, idioms, complex grammar, or niche terms.";
+            } else {
+                difficultyPrompt = "The new cards should be roughly the SAME difficulty as the context.";
+            }
+
+            const prompt = `
+        You are a flashcard generator. Create exactly 10 NEW flashcards about "${topic}".
+        Question Language: ${frontLang || 'English'}
+        Answer Language: ${backLang || 'English'}
+        
+        ${difficultyPrompt}
+
+        CONTEXT (Existing cards to AVOID duplicates):
+        ${currentCardsContext ? currentCardsContext.substring(0, 3000) : 'No context provided.'}
+
+        CONSTRAINT: Do NOT generate cards that are semantically identical to the provided context.
+        
+        Return ONLY valid JSON in this format:
+        {
+          "cards": [
+            { "front": "Question", "back": "Answer" }
+          ]
+        }
+      `;
+
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${openAiKey}`,
+                },
+                body: JSON.stringify({
+                    model: 'gpt-4o', // Smart model for good context handling
+                    messages: [
+                        { role: 'system', content: 'You are a helpful assistant that generates unique flashcards JSON.' },
+                        { role: 'user', content: prompt }
+                    ],
+                    response_format: { type: "json_object" }
+                }),
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                console.error("OpenAI Expand Deck Error", data);
+                throw new Error(`OpenAI Error: ${data.error?.message || response.statusText}`);
+            }
+
+            const content = data.choices[0].message.content;
+            resultData = JSON.parse(content);
         }
 
         // 4. Deduct Credits

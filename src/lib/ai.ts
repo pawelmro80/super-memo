@@ -120,5 +120,32 @@ export const AIService = {
             console.error('AI Audio Generation Error:', error);
             throw error;
         }
+        throw error;
+    }
+},
+
+    async expandDeck(params: {
+        topic: string;
+        difficulty: 'easier' | 'similar' | 'harder';
+        currentCardsContext?: string;
+        frontLang?: string;
+        backLang?: string;
+    }): Promise<{ cards: { front: string; back: string }[] }> {
+        try {
+            const { data, error } = await supabase.functions.invoke('ai-assistant', {
+                body: {
+                    action: 'expand-deck',
+                    payload: params
+                }
+            });
+
+            if (error) throw error;
+            if (data?.error) throw new Error(data.error);
+
+            return data;
+        } catch (error) {
+            console.error("Expand Deck Failed:", error);
+            throw error;
+        }
     }
 };
