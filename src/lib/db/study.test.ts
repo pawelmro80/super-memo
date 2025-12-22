@@ -36,23 +36,35 @@ describe('Study Data Layer', () => {
         vi.clearAllMocks();
     });
 
-    it('fetchDueCards should query cards with due study_progress', async () => {
-        const mockCards = [
-            { id: '1', study_progress: [{ next_review_at: '2023-01-01' }] }
+    it('fetchDueCards should query cards and filter in memory', async () => {
+        const now = new Date();
+        const pastDate = new Date(now.getTime() - 100000).toISOString();
+        const futureDate = new Date(now.getTime() + 100000).toISOString();
+
+        const mockAllCards = [
+            { id: '1', study_progress: [{ next_review_at: pastDate }] }, // Due
+            { id: '2', study_progress: [{ next_review_at: futureDate }] }, // Not due
+            { id: '3', study_progress: [] } // New (Due)
         ];
 
-        // Mock chain resolution
-        // select -> eq -> lte -> Promise resolution
-        mockLte.mockResolvedValueOnce({ data: mockCards, error: null });
+        // select -> (optional eq) -> Promise resolution
+        // We mock the response of the base query
+        mockSelect.mockResolvedValueOnce({ data: mockAllCards, error: null });
 
         const userId = 'user123';
         const result = await fetchDueCards(userId);
 
-        expect(mockSelect).toHaveBeenCalledWith(expect.stringContaining('study_progress!inner'));
-        expect(mockEq).toHaveBeenCalledWith('study_progress.user_id', userId);
-        expect(mockLte).toHaveBeenCalled();
-        expect(result).toHaveLength(1);
-        expect(result[0].progress).toBeDefined();
+        // Expect the select to include the join
+        expect(mockSelect).toHaveBeenCalledWith(expect.stringContaining('study_progress'));
+
+        // Should NOT call database level filtering for dates anymore
+        expect(mockLte).not.toHaveBeenCalled();
+
+        // 3 cards total: 1 due (past), 1 new (due), 1 filtered out (future) -> 2 filtered results
+        expect(result).toHaveLength(2);
+        expect(result.find(c => c.id === '1')).toBeDefined();
+        expect(result.find(c => c.id === '3')).toBeDefined();
+        expect(result.find(c => c.id === '2')).toBeUndefined();
     });
 
     it('upsertStudyProgress should call upsert with correct payload', async () => {

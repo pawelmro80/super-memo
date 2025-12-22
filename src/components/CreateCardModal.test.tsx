@@ -10,7 +10,12 @@ vi.mock('../lib/supabase', () => ({
     supabase: {
         from: () => ({
             insert: mockInsert
-        })
+        }),
+        storage: {
+            from: () => ({
+                getPublicUrl: () => ({ data: { publicUrl: 'http://foo.bar/img.png' } })
+            })
+        }
     }
 }));
 

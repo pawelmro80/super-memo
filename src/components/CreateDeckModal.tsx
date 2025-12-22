@@ -73,10 +73,11 @@ export default function CreateDeckModal({ onClose, onDeckCreated, userId }: Crea
 
                     <div className="grid grid-cols-2 gap-4 mb-6">
                         <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-2">
+                            <label htmlFor="frontLang" className="block text-sm font-medium text-gray-300 mb-2">
                                 Frage Sprache
                             </label>
                             <select
+                                id="frontLang"
                                 value={frontLang}
                                 onChange={e => setFrontLang(e.target.value)}
                                 className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -87,10 +88,11 @@ export default function CreateDeckModal({ onClose, onDeckCreated, userId }: Crea
                             </select>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-2">
+                            <label htmlFor="backLang" className="block text-sm font-medium text-gray-300 mb-2">
                                 Antwort Sprache
                             </label>
                             <select
+                                id="backLang"
                                 value={backLang}
                                 onChange={e => setBackLang(e.target.value)}
                                 className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500"

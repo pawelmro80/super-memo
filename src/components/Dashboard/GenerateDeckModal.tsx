@@ -79,15 +79,24 @@ export default function GenerateDeckModal({ userId, onClose, onSuccess }: Genera
                 .from('decks')
                 .insert({
                     owner_id: userId,
-                    title: generatedDeck.title,
-                    description: generatedDeck.description,
+                    title: generatedDeck.title || topic,
+                    description: generatedDeck.description || `Generated deck about ${topic}`,
                     is_public: false,
-                    settings: { prompt: topic, model: 'gemini-1.5-flash' } as any
+                    settings: {
+                        prompt: topic,
+                        model: 'gemini-1.5-flash',
+                        frontLang,
+                        backLang
+                    } as any
                 } as any) as any)
                 .select()
                 .single();
 
             if (deckError || !deck) throw deckError || new Error("Failed to save deck");
+
+            if (!generatedDeck.cards || !Array.isArray(generatedDeck.cards)) {
+                throw new Error("AI failed to generate cards. Please try a different topic or file.");
+            }
 
             // 3. Save Cards
             const cardsToInsert = generatedDeck.cards.map(c => ({
@@ -139,6 +148,11 @@ export default function GenerateDeckModal({ userId, onClose, onSuccess }: Genera
                         </div>
                     ) : (
                         <form onSubmit={handleGenerate} className="space-y-6">
+                            {status.startsWith('Error') && (
+                                <div className="bg-red-500/10 border border-red-500/50 text-red-200 p-4 rounded-xl text-sm mb-4">
+                                    {status}
+                                </div>
+                            )}
 
                             {/* File Upload Area */}
                             <div>

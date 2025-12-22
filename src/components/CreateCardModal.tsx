@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import i18n from '../i18n';
 import { X, Save, Sparkles, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { AIService } from '../lib/ai';
+import RichTextEditor from './RichTextEditor';
+import { AudioButton } from './AudioButton';
 
 interface CreateCardModalProps {
     deckId: string;
@@ -16,6 +19,11 @@ export default function CreateCardModal({ deckId, deckSettings, onClose, onCardC
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [loading, setLoading] = useState(false);
 
+    // Audio State
+    const [frontAudio, setFrontAudio] = useState<string | null>(null);
+    const [backAudio, setBackAudio] = useState<string | null>(null);
+    const [isGeneratingAudio, setIsGeneratingAudio] = useState<'front' | 'back' | null>(null);
+
     // Validation State
     const [validationResult, setValidationResult] = useState<{
         isValid: boolean;
@@ -24,14 +32,107 @@ export default function CreateCardModal({ deckId, deckSettings, onClose, onCardC
         correctedBack?: string;
     } | null>(null);
 
+    const [error, setError] = useState<string | null>(null);
+
+    function applyCorrection(newFront: string, newBack: string) {
+        setFront(newFront);
+        setBack(newBack);
+        setValidationResult(null);
+    }
+
+    async function handleGenerateAudio(type: 'front' | 'back') {
+        const text = type === 'front' ? front : back;
+        const plainText = text.replace(/<[^>]*>/g, '');
+
+        if (!plainText.trim()) return;
+
+        // 1. Validate First (if languages are set)
+        // Ensure deckSettings is valid and has languages
+        const hasLanguages = deckSettings &&
+            typeof deckSettings === 'object' &&
+            'frontLang' in deckSettings &&
+            'backLang' in deckSettings &&
+            (deckSettings as any).frontLang &&
+            (deckSettings as any).backLang;
+
+        if (hasLanguages) {
+            setIsGeneratingAudio(type);
+            try {
+                const result = await AIService.validateCard(
+                    front,
+                    back,
+                    (deckSettings as any).frontLang,
+                    (deckSettings as any).backLang,
+                    i18n.language
+                );
+
+                if (!result.isValid) {
+                    setValidationResult({
+                        ...result,
+                        correctedFront: result.correctedFront || front,
+                        correctedBack: result.correctedBack || back
+                    });
+                    setIsGeneratingAudio(null);
+                    return; // Stop here, show overlay
+                }
+            } catch (e) {
+                console.error("Validation failed before audio", e);
+            }
+        } else {
+            // console.log("Skipping validation: languages not set in deckSettings");
+            // Optional: If you want to FORCE validation, alert the user here.
+            // setError("Validation skipped: Deck languages not set.");
+            // For now, let's just log it, but if user explicitly asked for "Check First", maybe we should warn?
+        }
+
+        // 2. Generate Audio (only if validation passed or skipped)
+        setIsGeneratingAudio(type);
+        setError(null);
+        try {
+            // Check if we have an OpenAI key for High Quality TTS
+            const apiKey = import.meta.env.VITE_GEMINI_API_KEY || localStorage.getItem('gemini_api_key');
+            const isOpenAI = apiKey && apiKey.startsWith('sk-');
+
+            if (isOpenAI) {
+                const audioBlob = await AIService.generateAudio(plainText);
+                if (!audioBlob) throw new Error("Failed to generate audio");
+
+                const { uploadMedia } = await import('../lib/storage');
+                const { resolveCoverUrl } = await import('../lib/image');
+
+                // We use a temporary ID for the card since it's not created yet, or a random ID
+                const tempCardId = 'temp-' + Date.now();
+                const path = await uploadMedia(audioBlob, deckId, tempCardId);
+                const publicUrl = resolveCoverUrl(path);
+
+                if (type === 'front') setFrontAudio(publicUrl || null);
+                else setBackAudio(publicUrl || null);
+            } else {
+                throw new Error("OpenAI API Key (sk-...) required for AI Audio. Please add it in Settings.");
+            }
+
+        } catch (error: any) {
+            console.error("Audio generation error:", error);
+            setError(error.message || "Failed to generate audio");
+        } finally {
+            setIsGeneratingAudio(null);
+        }
+    }
+
     async function handleInitSave(e: React.FormEvent) {
         e.preventDefault();
         setLoading(true);
 
         try {
-            // Check for AI Validation
+            // Check for AI Validation (skip if multimedia is present for now as AI only checks text)
             if (deckSettings?.frontLang && deckSettings?.backLang && !imageFile) {
-                const result = await AIService.validateCard(front, back, deckSettings.frontLang, deckSettings.backLang);
+                const result = await AIService.validateCard(
+                    front,
+                    back,
+                    deckSettings.frontLang,
+                    deckSettings.backLang,
+                    i18n.language // Pass current app language
+                );
 
                 if (!result.isValid) {
                     setValidationResult({
@@ -63,7 +164,7 @@ export default function CreateCardModal({ deckId, deckSettings, onClose, onCardC
             if (imageFile) {
                 const { uploadMedia } = await import('../lib/storage');
                 const { resolveCoverUrl } = await import('../lib/image');
-                const path = await uploadMedia(imageFile, deckId, 'draft');
+                const path = await uploadMedia(imageFile, deckId, 'draft-img');
                 imageUrl = resolveCoverUrl(path);
             }
 
@@ -71,9 +172,13 @@ export default function CreateCardModal({ deckId, deckSettings, onClose, onCardC
                 deck_id: deckId,
                 content_front: {
                     text: finalFront,
-                    imageUrl: imageUrl
+                    imageUrl: imageUrl,
+                    audioUrl: frontAudio
                 },
-                content_back: { text: finalBack },
+                content_back: {
+                    text: finalBack,
+                    audioUrl: backAudio
+                },
                 type: imageFile ? 'image_mix' : 'text'
             };
 
@@ -85,12 +190,15 @@ export default function CreateCardModal({ deckId, deckSettings, onClose, onCardC
             setFront('');
             setBack('');
             setImageFile(null);
+            setFrontAudio(null);
+            setBackAudio(null);
             setValidationResult(null); // Reset validation
             onClose();
 
         } catch (error) {
             console.error('Error creating card:', error);
-            alert('Fehler beim Erstellen der Karte.');
+            // TODO: Use Toast
+            console.log('Fehler beim Erstellen der Karte.');
         } finally {
             setLoading(false);
         }
@@ -125,7 +233,7 @@ export default function CreateCardModal({ deckId, deckSettings, onClose, onCardC
 
                         <div className="flex flex-col w-full gap-3">
                             <button
-                                onClick={() => handleFinalSave(validationResult.correctedFront!, validationResult.correctedBack!)}
+                                onClick={() => applyCorrection(validationResult.correctedFront!, validationResult.correctedBack!)}
                                 className="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-xl transition-all shadow-lg hover:scale-[1.02] active:scale-95"
                             >
                                 Korrektur übernehmen
@@ -134,7 +242,7 @@ export default function CreateCardModal({ deckId, deckSettings, onClose, onCardC
                                 onClick={() => handleFinalSave(front, back)}
                                 className="w-full bg-white/10 hover:bg-white/20 text-white font-medium py-3 rounded-xl transition-all"
                             >
-                                Mein Original behalten
+                                Mein Original behalten (Trotzdem speichern)
                             </button>
                             <button
                                 onClick={() => {
@@ -166,52 +274,83 @@ export default function CreateCardModal({ deckId, deckSettings, onClose, onCardC
                     </div>
 
                     <form onSubmit={handleInitSave} className="space-y-6">
+                        {error && (
+                            <div className="bg-red-500/10 border border-red-500/50 text-red-200 p-3 rounded-lg text-sm flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
+                                <span className="text-xl">⚠️</span> {error}
+                            </div>
+                        )}
                         {/* Front Content */}
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-300 ml-1">Vorderseite (Frage)</label>
-                            <textarea
+                            <RichTextEditor
+                                label="Vorderseite (Frage)"
                                 value={front}
-                                onChange={(e) => setFront(e.target.value)}
-                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500/50 transition-all resize-none h-24"
+                                onChange={setFront}
                                 placeholder="Was bedeutet..."
-                                required
-                                autoFocus
                             />
 
-                            {/* Image Upload Toggle */}
-                            <div className="flex items-center gap-4 mt-2">
-                                <label
-                                    htmlFor="image-upload"
-                                    className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium cursor-pointer transition-all ${imageFile ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10'}`}
-                                >
-                                    <ImageIcon size={16} />
-                                    {imageFile ? 'Bild ändern' : 'Bild hinzufügen'}
-                                </label>
-                                <input
-                                    id="image-upload"
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                                    className="hidden"
-                                />
-                                {imageFile && (
-                                    <span className="text-sm text-gray-400 truncate max-w-[200px]">
-                                        {imageFile.name}
-                                    </span>
-                                )}
+                            <div className="flex flex-wrap gap-4 mt-2 justify-between">
+                                {/* Image Upload Toggle */}
+                                <div className="flex items-center gap-2">
+                                    <label
+                                        htmlFor="image-upload"
+                                        className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium cursor-pointer transition-all ${imageFile ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10'}`}
+                                    >
+                                        <ImageIcon size={16} />
+                                        {imageFile ? 'Bild ändern' : 'Bild hinzufügen'}
+                                    </label>
+                                    <input
+                                        id="image-upload"
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                                        className="hidden"
+                                    />
+                                    {imageFile && (
+                                        <span className="text-sm text-gray-400 truncate max-w-[150px]">
+                                            {imageFile.name}
+                                        </span>
+                                    )}
+                                </div>
+
+                                {/* Audio Generator - Front */}
+                                <div className="flex items-center gap-2">
+                                    {frontAudio && <AudioButton url={frontAudio} size="sm" color="purple" />}
+
+                                    <button
+                                        type="button"
+                                        onClick={() => handleGenerateAudio('front')}
+                                        disabled={!front || isGeneratingAudio === 'front'}
+                                        className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all ${frontAudio ? 'bg-purple-500/20 border-purple-500 text-purple-300' : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10'}`}
+                                    >
+                                        {isGeneratingAudio === 'front' ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                                        {frontAudio ? 'Neu generieren' : 'Audio (AI)'}
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
                         {/* Back Content */}
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-300 ml-1">Rückseite (Antwort)</label>
-                            <textarea
+                            <RichTextEditor
+                                label="Rückseite (Antwort)"
                                 value={back}
-                                onChange={(e) => setBack(e.target.value)}
-                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500/50 transition-all resize-none h-24"
+                                onChange={setBack}
                                 placeholder="Die Antwort ist..."
-                                required
                             />
+                            <div className="flex justify-end mt-2 items-center gap-2">
+                                {/* Audio Generator - Back */}
+                                {backAudio && <AudioButton url={backAudio} size="sm" color="purple" />}
+
+                                <button
+                                    type="button"
+                                    onClick={() => handleGenerateAudio('back')}
+                                    disabled={!back || isGeneratingAudio === 'back'}
+                                    className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all ${backAudio ? 'bg-purple-500/20 border-purple-500 text-purple-300' : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10'}`}
+                                >
+                                    {isGeneratingAudio === 'back' ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                                    {backAudio ? 'Neu generieren' : 'Audio (AI)'}
+                                </button>
+                            </div>
                         </div>
 
                         <div className="flex gap-3 pt-2">

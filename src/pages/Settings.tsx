@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Save, Key, ShieldCheck, Globe } from 'lucide-react';
+import { ArrowLeft, Save, ShieldCheck, Globe } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useTranslation } from 'react-i18next';
@@ -7,42 +7,42 @@ import { useTranslation } from 'react-i18next';
 export default function Settings() {
     const navigate = useNavigate();
     const { t, i18n } = useTranslation();
-    const [apiKey, setApiKey] = useState('');
     const [language, setLanguage] = useState(i18n.language || 'en');
     const [saved, setSaved] = useState(false);
     const [userId, setUserId] = useState<string | null>(null);
+    const [credits, setCredits] = useState<number | null>(null);
 
     useEffect(() => {
-        // Load existing key
-        const storedKey = localStorage.getItem('gemini_api_key');
-        if (storedKey) setApiKey(storedKey);
-
-        // Load user and language
+        // Load user, language, and credits
         supabase.auth.getUser().then(({ data }) => {
             if (data.user) {
                 setUserId(data.user.id);
                 supabase
                     .from('profiles')
-                    .select('app_language')
+                    .select('app_language, ai_credits')
                     .eq('id', data.user.id)
                     .single()
                     .then(({ data: profile }) => {
-                        if (profile?.app_language) {
-                            setLanguage(profile.app_language);
-                            i18n.changeLanguage(profile.app_language);
+                        if (profile) {
+                            if (profile.app_language) {
+                                setLanguage(profile.app_language);
+                                i18n.changeLanguage(profile.app_language);
+                            }
+                            if (profile.ai_credits !== undefined) {
+                                setCredits(profile.ai_credits);
+                            }
                         }
                     });
             }
         });
     }, [i18n]);
 
+    // Refresh credits periodically or on focus could be nice, but simple fetch on mount is fine for now
+
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // 1. Save Key Locally
-        localStorage.setItem('gemini_api_key', apiKey);
-
-        // 2. Save Language to DB
+        // Save Language to DB
         // We update the UI immediately/optimistically
         i18n.changeLanguage(language);
 
@@ -75,14 +75,24 @@ export default function Settings() {
                     <h1 className="text-3xl font-bold">{t('Settings')}</h1>
                 </header>
 
-                <div className="bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 shadow-xl">
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="p-2 bg-purple-500/20 rounded-lg">
-                            <Key className="text-purple-400" size={24} />
+                <div className="bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 shadow-xl mb-8">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-purple-500/20 rounded-lg">
+                                <ShieldCheck className="text-purple-400" size={24} />
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-bold">{t('AI Features')}</h2>
+                                <p className="text-gray-400 text-sm">{t('Managed by SuperMemo Cloud')}</p>
+                            </div>
                         </div>
-                        <div>
-                            <h2 className="text-xl font-bold">{t('AI Integration')}</h2>
-                            <p className="text-gray-400 text-sm">{t('Use Gemini or OpenAI for Magic Deck Generator')}</p>
+                        <div className="text-right">
+                            <div className="text-2xl font-bold text-emerald-400">
+                                {credits !== null ? credits : '...'}
+                            </div>
+                            <div className="text-xs text-emerald-500/60 font-medium uppercase tracking-wider">
+                                {t('Credits Remaining')}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -108,24 +118,7 @@ export default function Settings() {
                         </select>
                     </div>
 
-                    <div className="border-t border-white/10 pt-6">
-                        <div className="flex items-center gap-3 mb-4">
-                            <Key className="text-purple-400" size={20} />
-                            <label className="block text-sm font-medium text-gray-300">
-                                {t('API Key')}
-                            </label>
-                        </div>
-                        <input
-                            type="password"
-                            value={apiKey}
-                            onChange={(e) => setApiKey(e.target.value)}
-                            placeholder="AIzaSy... or sk-..."
-                            className="w-full px-4 py-3 bg-black/30 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all font-mono"
-                        />
-                        <p className="text-xs text-gray-500 mt-2">
-                            {t('Key Storage Note')}
-                        </p>
-                    </div>
+
 
                     <button
                         type="submit"

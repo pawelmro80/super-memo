@@ -12,7 +12,7 @@ const ALLOWED_TYPES = [
 ];
 
 export async function uploadMedia(
-    file: File,
+    file: File | Blob,
     deckId: string,
     cardId: string
 ): Promise<string> {
@@ -22,7 +22,8 @@ export async function uploadMedia(
     }
 
     // 2. Wrap in Try-Catch for Storage Call
-    const fileExt = file.name.split('.').pop();
+    const fileName = 'name' in file ? file.name : 'audio.mp3';
+    const fileExt = fileName.split('.').pop() || 'mp3';
     const uniqueId = generateId();
     // Path: deckId/cardId/uniqueId.ext
     const filePath = `${deckId}/${cardId}/${uniqueId}.${fileExt}`;

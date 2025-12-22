@@ -124,8 +124,9 @@ export default function StudySession() {
                         index={i}
                         card={{
                             id: card.id,
-                            front: card.content_front as any, // Cast for compatibility with shared types
-                            back: card.content_back as any
+                            front: card.content_front as any,
+                            back: card.content_back as any,
+                            audioUrl: card.audio_url
                         }}
                         isFlipped={i === 0 ? isFlipped : false}
                         onFlip={() => {
