@@ -83,7 +83,7 @@ export default function Settings() {
                             </div>
                             <div>
                                 <h2 className="text-xl font-bold">{t('AI Features')}</h2>
-                                <p className="text-gray-400 text-sm">{t('Managed by SuperMemo Cloud')}</p>
+                                <p className="text-gray-400 text-sm">{t('Managed by Smacla Cloud')}</p>
                             </div>
                         </div>
                         <div className="text-right">

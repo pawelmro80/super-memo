@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['**/*.svg', '**/*.png', '**/*.jpg', '**/*.webp'],
       manifest: {
-        name: 'SuperMemo - AI Lernkarten',
-        short_name: 'SuperMemo',
+        name: 'Smacla - AI Lernkarten',
+        short_name: 'Smacla',
         description: 'Lerne effektiv mit AI-gestützten Lernkarten',
         theme_color: '#3b82f6',
         background_color: '#ffffff',
