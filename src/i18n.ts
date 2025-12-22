@@ -72,7 +72,10 @@ const resources = {
       "Session XP": "Session XP",
       "TAP CARD TO REVEAL ANSWER": "TAP CARD TO REVEAL ANSWER",
       "Next Card": "Next Card",
-      "You earned": "You earned"
+      "You earned": "You earned",
+      "Sparks Remaining": "Sparks Remaining",
+      "Expand with AI": "Expand with AI",
+      "Cost per card": "Cost per card"
     }
   },
   de: {
@@ -144,7 +147,10 @@ const resources = {
       "Session XP": "Sitzungs-XP",
       "TAP CARD TO REVEAL ANSWER": "KARTE TIPPEN ZUM UMDREHEN",
       "Next Card": "Nächste Karte",
-      "You earned": "Du hast verdient"
+      "You earned": "Du hast verdient",
+      "Sparks Remaining": "Verfügbare Sparks",
+      "Expand with AI": "Erweitern mit KI",
+      "Cost per card": "Kosten pro Karte"
     }
   },
   fr: {
@@ -211,7 +217,10 @@ const resources = {
       "Session XP": "XP de session",
       "TAP CARD TO REVEAL ANSWER": "APPUYEZ POUR RÉVÉLER",
       "Next Card": "Carte suivante",
-      "You earned": "Vous avez gagné"
+      "You earned": "Vous avez gagné",
+      "Sparks Remaining": "Sparks Restants",
+      "Expand with AI": "Étendre avec IA",
+      "Cost per card": "Coût par carte"
     }
   },
   pl: {
@@ -278,7 +287,10 @@ const resources = {
       "Session XP": "XP Sesji",
       "TAP CARD TO REVEAL ANSWER": "DOTKNIJ ABY ODKRYĆ",
       "Next Card": "Następna karta",
-      "You earned": "Zdobyłeś"
+      "You earned": "Zdobyłeś",
+      "Sparks Remaining": "Pozostałe Sparks",
+      "Expand with AI": "Rozszerz z AI",
+      "Cost per card": "Koszt za kartę"
     }
   }
 };

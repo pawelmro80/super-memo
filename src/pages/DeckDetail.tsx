@@ -620,7 +620,7 @@ export default function DeckDetail() {
                         onClick={() => handleBatchGenerateAudio('front')}
                         disabled={isBatchGenerating === 'front' || isBatchGenerating === 'back' || isTranslating}
                         className="flex-1 md:flex-none justify-center text-xs bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-50"
-                        title="Generate audio for all questions without audio (Cost: 5 credits/card)"
+                        title="Generate audio for all questions without audio (Cost: 5 Sparks/card)"
                     >
                         {isBatchGenerating === 'front' ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
                         {t('Audio Q')}
@@ -629,7 +629,7 @@ export default function DeckDetail() {
                         onClick={() => handleBatchGenerateAudio('back')}
                         disabled={isBatchGenerating === 'back' || isBatchGenerating === 'front' || isTranslating}
                         className="flex-1 md:flex-none justify-center text-xs bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 border border-pink-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-50"
-                        title="Generate audio for all answers without audio (Cost: 5 credits/card)"
+                        title="Generate audio for all answers without audio (Cost: 5 Sparks/card)"
                     >
                         {isBatchGenerating === 'back' ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
                         {t('Audio A')}
@@ -641,7 +641,7 @@ export default function DeckDetail() {
             <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-8">
                 <h3 className="text-white font-bold mb-3 flex items-center gap-2">
                     <Sparkles size={16} className="text-yellow-400" />
-                    {t('Expand with AI')} (10 Cards = 10 Credits)
+                    {t('Expand with AI')} (10 Cards = 10 Sparks)
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <button
