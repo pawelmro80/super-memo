@@ -98,6 +98,23 @@ export default function Settings() {
                 </div>
 
                 <form onSubmit={handleSave} className="space-y-6">
+                    {/* Profile Link */}
+                    <div
+                        onClick={() => navigate('/profile')}
+                        className="bg-gradient-to-r from-purple-600/20 to-blue-600/20 p-4 rounded-xl border border-white/10 flex items-center justify-between cursor-pointer hover:bg-white/5 transition-all"
+                    >
+                        <div className="flex items-center gap-4">
+                            <Avatar size="md" />
+                            <div>
+                                <h3 className="font-bold text-white">{t('Adjust Profile')}</h3>
+                                <p className="text-xs text-gray-400">{t('Mission Codename')}, Avatar</p>
+                            </div>
+                        </div>
+                        <div className="bg-white/10 p-2 rounded-full">
+                            <ArrowLeft className="rotate-180" size={20} />
+                        </div>
+                    </div>
+
                     {/* Language Selection */}
                     <div className="bg-white/5 p-4 rounded-xl border border-white/5">
                         <div className="flex items-center gap-3 mb-4">

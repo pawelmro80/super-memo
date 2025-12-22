@@ -4,6 +4,7 @@ import DeckDetail from './pages/DeckDetail';
 import StudySession from './pages/StudySession';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
+import ProfilePage from './pages/ProfilePage';
 
 import { useEffect } from 'react';
 import { SyncManager } from './lib/sync';
@@ -42,6 +43,7 @@ function App() {
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/deck/:id" element={<DeckDetail />} />
                     <Route path="/study/:deckId" element={<StudySession />} />
+                    <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/" element={<Navigate to="/dashboard" replace />} />
                 </Routes>
             </div>

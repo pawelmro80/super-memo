@@ -43,6 +43,11 @@ const resources = {
       "Save": "Save",
       "Saved": "Saved",
 
+      // Profile
+      "Adjust Profile": "Adjust Profile",
+      "Mission Codename": "Mission Codename",
+      "Save Identity": "Save Identity",
+
       // Common
       "Cancel": "Cancel",
       "Delete": "Delete",
@@ -109,6 +114,11 @@ const resources = {
       "Key Storage Note": "Schlüssel wird lokal gespeichert. Anbieter wird automatisch erkannt.",
       "Save": "Speichern",
       "Saved": "Gespeichert",
+
+      // Profile
+      "Adjust Profile": "Profil anpassen",
+      "Mission Codename": "Mission Codename",
+      "Save Identity": "Identität speichern",
 
       // Common
       "Cancel": "Abbrechen",

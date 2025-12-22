@@ -264,7 +264,7 @@ export default function Dashboard() {
             {/* Top Bar - Simplified for Mobile */}
             <header className="px-6 py-6 flex justify-between items-center max-w-7xl mx-auto">
                 <div className="flex items-center gap-4 max-w-[70%] md:max-w-none">
-                    <Avatar level={userStats.level} />
+                    <Avatar level={userStats.level} onClick={() => navigate('/profile')} />
                     <div className="overflow-hidden">
                         <h1 className="text-xl font-bold truncate">{t('Welcome Back!')}</h1>
                         {/* XP Bar only for Student Mode */}
