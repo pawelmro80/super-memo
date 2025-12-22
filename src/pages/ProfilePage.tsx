@@ -76,8 +76,7 @@ export default function ProfilePage() {
             .upsert({
                 id: userId,
                 username,
-                avatar_url: avatarUrl,
-                updated_at: new Date().toISOString()
+                avatar_url: avatarUrl
             } as any);
 
         setSaving(false);
