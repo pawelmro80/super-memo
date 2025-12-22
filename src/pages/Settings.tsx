@@ -3,6 +3,7 @@ import { ArrowLeft, Save, ShieldCheck, Globe } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useTranslation } from 'react-i18next';
+import { Avatar } from '../components/Avatar';
 
 export default function Settings() {
     const navigate = useNavigate();
