@@ -120,8 +120,7 @@ export const AIService = {
             console.error('AI Audio Generation Error:', error);
             throw error;
         }
-    }
-},
+    },
 
     async expandDeck(params: {
         topic: string;

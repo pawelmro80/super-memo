@@ -26,8 +26,11 @@ function App() {
                     .eq('id', data.user.id)
                     .single()
                     .then(({ data: profile }) => {
-                        if (profile?.app_language) {
-                            i18n.changeLanguage(profile.app_language);
+                        if (profile) {
+                            const p = profile as any;
+                            if (p.app_language) {
+                                i18n.changeLanguage(p.app_language);
+                            }
                         }
                     });
             }

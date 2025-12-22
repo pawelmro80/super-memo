@@ -25,12 +25,13 @@ export default function Settings() {
                     .single()
                     .then(({ data: profile }) => {
                         if (profile) {
-                            if (profile.app_language) {
-                                setLanguage(profile.app_language);
-                                i18n.changeLanguage(profile.app_language);
+                            const p = profile as any;
+                            if (p.app_language) {
+                                setLanguage(p.app_language);
+                                i18n.changeLanguage(p.app_language);
                             }
-                            if (profile.ai_credits !== undefined) {
-                                setCredits(profile.ai_credits);
+                            if (p.ai_credits !== undefined) {
+                                setCredits(p.ai_credits);
                             }
                         }
                     });

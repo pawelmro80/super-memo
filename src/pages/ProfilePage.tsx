@@ -37,12 +37,13 @@ export default function ProfilePage() {
             .single();
 
         if (data) {
-            setUsername(data.username || '');
-            if (data.avatar_url && data.avatar_url.includes('dicebear')) {
+            const d = data as any;
+            setUsername(d.username || '');
+            if (d.avatar_url && d.avatar_url.includes('dicebear')) {
                 // Try to extract seed from URL if possible, otherwise just random
                 // URL: ...?seed=XYZ&...
                 try {
-                    const url = new URL(data.avatar_url);
+                    const url = new URL(d.avatar_url);
                     const s = url.searchParams.get('seed');
                     const bg = url.searchParams.get('backgroundColor');
                     if (s) setSeed(s);

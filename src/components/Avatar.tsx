@@ -28,8 +28,11 @@ export function Avatar({ size = 'md', level = 1, className, url, onClick }: Avat
                     .eq('id', data.user.id)
                     .single()
                     .then(({ data: profile }) => {
-                        if (profile?.avatar_url) {
-                            setAvatarUrl(profile.avatar_url);
+                        if (profile) {
+                            const p = profile as any;
+                            if (p.avatar_url) {
+                                setAvatarUrl(p.avatar_url);
+                            }
                         }
                     });
             }

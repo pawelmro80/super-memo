@@ -25,7 +25,7 @@ export default function RichTextEditor({ value, onChange, placeholder, label, cl
         ],
         content: value, // Initial content might effectively be plain text if passed directly, handled by useEffect
         onUpdate: ({ editor }) => {
-            const markdownOutput = editor.storage.markdown.getMarkdown();
+            const markdownOutput = (editor.storage as any).markdown.getMarkdown();
             onChange(markdownOutput);
         },
         editorProps: {
@@ -37,7 +37,7 @@ export default function RichTextEditor({ value, onChange, placeholder, label, cl
 
     // Sync external value changes (e.g. initial load or reset)
     useEffect(() => {
-        if (editor && value !== editor.storage.markdown.getMarkdown()) {
+        if (editor && value !== (editor.storage as any).markdown.getMarkdown()) {
             // Parse markdown to HTML to ensure WYSIWYG rendering
             const htmlContent = marked.parse(value, { async: false }) as string;
             editor.commands.setContent(htmlContent);
