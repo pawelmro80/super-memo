@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
 import CreateDeckModal from '../components/CreateDeckModal';
 import GenerateDeckModal from '../components/Dashboard/GenerateDeckModal';
-import { Plus, Flame, Settings, LogOut, BookOpen, GraduationCap, User, Sparkles } from 'lucide-react';
+import { Plus, Flame, Settings, LogOut, BookOpen, GraduationCap, User, Sparkles, Calendar, Library } from 'lucide-react';
 import { Avatar } from '../components/Avatar';
 import { MissionCard } from '../components/MissionCard';
 import { ActionButton } from '../components/ActionButton';
@@ -15,8 +15,12 @@ import ParentView from '../components/Dashboard/ParentView';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import { BottomNavigation } from '../components/BottomNavigation';
 
-type Deck = Database['public']['Tables']['decks']['Row'] & { cardCount?: number };
+type Deck = Database['public']['Tables']['decks']['Row'] & {
+    cardCount?: number;
+    dueCount?: number;
+};
 type ViewMode = 'student' | 'teacher' | 'parent';
+type TabMode = 'today' | 'all';
 
 export default function Dashboard() {
     const { t } = useTranslation();
@@ -27,6 +31,7 @@ export default function Dashboard() {
     const [userId, setUserId] = useState<string | null>(null);
     const [deletingDeckId, setDeletingDeckId] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<ViewMode>('student');
+    const [tabMode, setTabMode] = useState<TabMode>('today');
     const [availableRoles, setAvailableRoles] = useState<ViewMode[]>(['student']);
     const { autoDetect } = useGraphicsStore();
 
@@ -72,22 +77,42 @@ export default function Dashboard() {
     }
 
     async function fetchDecks() {
+        // Fetch decks with cards and their study progress
         const { data, error } = await supabase
             .from('decks')
             .select(`
                 *,
-                card_count:cards(count)
+                cards (
+                    id,
+                    study_progress (
+                        next_review_at
+                    )
+                )
             `)
             .order('created_at', { ascending: false });
 
         if (error) {
             console.error('Error fetching decks:', error);
         } else {
-            const decksWithCounts = (data as any[]).map(d => ({
-                ...d,
-                cardCount: d.card_count?.[0]?.count || 0
-            }));
-            setDecks(decksWithCounts);
+            const now = new Date();
+
+            const processedDecks = (data as any[]).map(d => {
+                const totalCards = d.cards?.length || 0;
+
+                // Calculate due cards (Same logic as fetchDueCards)
+                const dueCards = (d.cards || []).filter((card: any) => {
+                    const progress = card.study_progress?.[0];
+                    if (!progress) return true; // New card
+                    return progress.next_review_at && new Date(progress.next_review_at) <= now;
+                }).length;
+
+                return {
+                    ...d,
+                    cardCount: totalCards,
+                    dueCount: dueCards
+                };
+            });
+            setDecks(processedDecks);
         }
     }
 
@@ -137,6 +162,13 @@ export default function Dashboard() {
         setDeletingDeckId(null);
     }
 
+    const filteredDecks = decks.filter(deck => {
+        if (tabMode === 'today') {
+            return (deck.dueCount || 0) > 0;
+        }
+        return true;
+    });
+
     const renderStudentContent = () => (
         <main className="px-6 max-w-7xl mx-auto pb-safe">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
@@ -158,8 +190,31 @@ export default function Dashboard() {
                 </div>
             </div>
 
+            {/* Today / All Switcher */}
+            <div className="flex mb-6 bg-white/5 p-1 rounded-xl w-fit">
+                <button
+                    onClick={() => setTabMode('today')}
+                    className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all ${tabMode === 'today' ? 'bg-primary/20 text-primary shadow-sm ring-1 ring-primary/50' : 'text-gray-400 hover:text-white'}`}
+                >
+                    <Calendar size={16} />
+                    {t('Today')}
+                    {decks.filter(d => (d.dueCount || 0) > 0).length > 0 && (
+                        <span className="bg-primary text-white text-[10px] px-1.5 py-0.5 rounded-full">
+                            {decks.filter(d => (d.dueCount || 0) > 0).length}
+                        </span>
+                    )}
+                </button>
+                <button
+                    onClick={() => setTabMode('all')}
+                    className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all ${tabMode === 'all' ? 'bg-white/10 text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
+                >
+                    <Library size={16} />
+                    {t('All Decks')}
+                </button>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-24 md:pb-0">
-                {decks.map((deck, idx) => (
+                {filteredDecks.map((deck, idx) => (
                     <MissionCard
                         key={deck.id}
                         deck={deck}
@@ -170,6 +225,25 @@ export default function Dashboard() {
                     />
                 ))}
 
+                {tabMode === 'today' && filteredDecks.length === 0 && decks.length > 0 && (
+                    <div className="col-span-full flex flex-col items-center justify-center py-12 text-center bg-white/5 rounded-3xl border border-white/5">
+                        <div className="bg-green-500/20 p-4 rounded-full mb-4">
+                            <Sparkles className="text-green-400" size={32} />
+                        </div>
+                        <h3 className="text-xl font-bold text-white mb-2">{t('All Caught Up!')}</h3>
+                        <p className="text-gray-400 max-w-sm">
+                            {t('You have completed all your missions for today. Check back tomorrow or explore "All Decks" to review ahead.')}
+                        </p>
+                        <button
+                            onClick={() => setTabMode('all')}
+                            className="mt-6 text-primary hover:text-primary/80 font-bold"
+                        >
+                            {t('View All Decks')}
+                        </button>
+                    </div>
+                )}
+
+                {/* Empty State for "All Decks" (Really no decks) */}
                 {decks.length === 0 && (
                     <div
                         onClick={() => setIsModalOpen(true)}
@@ -193,6 +267,7 @@ export default function Dashboard() {
                     <Avatar level={userStats.level} />
                     <div className="overflow-hidden">
                         <h1 className="text-xl font-bold truncate">{t('Welcome Back!')}</h1>
+                        {/* XP Bar only for Student Mode */}
                         {viewMode === 'student' && (
                             <>
                                 <div className="w-32 h-2 bg-white/10 rounded-full mt-1 overflow-hidden">
