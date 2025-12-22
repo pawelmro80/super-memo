@@ -82,7 +82,8 @@ export default function ProfilePage() {
 
         setSaving(false);
         if (error) {
-            alert('Error saving profile');
+            console.error('Error saving profile:', error);
+            alert(`Error saving profile: ${error.message} (${error.details || error.hint || ''})`);
         } else {
             // Update global avatar cache if needed, or just navigate back
             // For now, simple back
