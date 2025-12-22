@@ -53,7 +53,7 @@ export default function Login() {
             <div className="max-w-md w-full">
                 {/* Logo/Title */}
                 <div className="text-center mb-8">
-                    <h1 className="text-5xl font-bold text-white mb-2">Super Memo</h1>
+                    <h1 className="text-5xl font-bold text-white mb-2">Smacla</h1>
                     <p className="text-purple-300">Intelligentes Lernen beginnt hier</p>
                 </div>
 

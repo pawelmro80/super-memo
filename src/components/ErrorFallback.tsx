@@ -14,7 +14,7 @@ export function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
                 </h1>
 
                 <p className="text-gray-400 mb-6 text-sm">
-                    Something went wrong within the Super Memo system.
+                    Something went wrong within the Smacla system.
                 </p>
 
                 <div className="bg-black/30 rounded-lg p-4 mb-6 text-left overflow-auto max-h-40 border border-white/5">
