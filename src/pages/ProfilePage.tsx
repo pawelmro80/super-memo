@@ -73,12 +73,12 @@ export default function ProfilePage() {
 
         const { error } = await supabase
             .from('profiles')
-            .update({
+            .upsert({
+                id: userId,
                 username,
                 avatar_url: avatarUrl,
                 updated_at: new Date().toISOString()
-            })
-            .eq('id', userId);
+            } as any);
 
         setSaving(false);
         if (error) {
