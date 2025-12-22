@@ -455,26 +455,13 @@ export default function DeckDetail() {
 
     return (
         <div className="container mx-auto px-4 py-8 relative">
-            {/* DEBUG: Remove before shipping */}
-            <div className="fixed bottom-4 right-4 bg-black/80 text-green-400 p-2 text-xs font-mono rounded z-50 max-w-sm whitespace-pre-wrap border border-green-500 shadow-lg pointer-events-none">
-                <strong>DEBUG DB SETTINGS:</strong><br />
-                {JSON.stringify((deck as any)?.settings || 'null', null, 2)}
-            </div>
-
-            <button
-                onClick={() => navigate('/dashboard')}
-                className="flex items-center text-gray-400 hover:text-white mb-6 transition-colors"
-            >
-                <ArrowLeft size={20} className="mr-2" />
-                {t('Back to Dashboard')}
-            </button>
-
-            <header className="flex justify-between items-center mb-8">
-                <div>
+            {/* Header */}
+            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 md:mb-8">
+                <div className="w-full md:w-auto">
                     {editingDeckTitle ? (
                         <div className="flex items-center gap-2">
                             <input
-                                className="bg-transparent text-3xl font-bold text-white border-b border-purple-500 focus:outline-none"
+                                className="bg-transparent text-2xl md:text-3xl font-bold text-white border-b border-purple-500 focus:outline-none w-full"
                                 value={titleInput}
                                 onChange={(e) => setTitleInput(e.target.value)}
                                 autoFocus
@@ -484,21 +471,22 @@ export default function DeckDetail() {
                         </div>
                     ) : (
                         <h1
-                            className="text-3xl font-bold text-white mb-1 cursor-pointer hover:text-purple-300 transition-colors flex items-center gap-2 group"
+                            className="text-2xl md:text-3xl font-bold text-white mb-1 cursor-pointer hover:text-purple-300 transition-colors flex items-center gap-2 group break-words"
                             onClick={() => setEditingDeckTitle(true)}
                             title={t('Click to edit title')}
                         >
-                            {deck.title}
+                            <span className="break-all">{deck.title}</span>
                             <span className="opacity-0 group-hover:opacity-50 text-sm font-normal">✎</span>
                         </h1>
                     )}
                     <p className="text-purple-300">{cards.length} {t('CARDS')}</p>
                 </div>
-                <div className="flex gap-3">
+
+                <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 hide-scrollbar">
                     {dueCount > 0 ? (
                         <button
                             onClick={() => navigate(`/study/${id}`)}
-                            className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-6 py-2 rounded-lg font-bold transition-all shadow-lg flex items-center hover:scale-105 active:scale-95"
+                            className="flex-1 md:flex-none justify-center bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-4 md:px-6 py-2 rounded-lg font-bold transition-all shadow-lg flex items-center hover:scale-105 active:scale-95 whitespace-nowrap"
                         >
                             <Play size={20} className="mr-2 fill-current" />
                             {t('Study')} ({dueCount})
@@ -506,7 +494,7 @@ export default function DeckDetail() {
                     ) : (
                         <button
                             onClick={() => navigate(`/study/${id}?mode=cram`)}
-                            className="bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white px-6 py-2 rounded-lg font-bold transition-all shadow-lg flex items-center hover:scale-105 active:scale-95"
+                            className="flex-1 md:flex-none justify-center bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white px-4 md:px-6 py-2 rounded-lg font-bold transition-all shadow-lg flex items-center hover:scale-105 active:scale-95 whitespace-nowrap"
                             disabled={cards.length === 0}
                         >
                             <Repeat size={20} className="mr-2" />
@@ -515,10 +503,10 @@ export default function DeckDetail() {
                     )}
                     <button
                         onClick={() => setIsModalOpen(true)}
-                        className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg font-medium transition-all shadow-lg flex items-center border border-white/10"
+                        className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg font-medium transition-all shadow-lg flex items-center border border-white/10 whitespace-nowrap"
                     >
-                        <Plus size={20} className="mr-2" />
-                        {t('Add Card')}
+                        <Plus size={20} className="mr-2 md:mr-0" />
+                        <span className="md:hidden lg:inline">{t('Add Card')}</span>
                     </button>
                 </div>
             </header>
