@@ -13,6 +13,7 @@ import { useGraphicsStore } from '../lib/graphicsStore';
 import TeacherView from '../components/Dashboard/TeacherView';
 import ParentView from '../components/Dashboard/ParentView';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
+import { BottomNavigation } from '../components/BottomNavigation';
 
 type Deck = Database['public']['Tables']['decks']['Row'] & { cardCount?: number };
 type ViewMode = 'student' | 'teacher' | 'parent';
@@ -26,7 +27,7 @@ export default function Dashboard() {
     const [userId, setUserId] = useState<string | null>(null);
     const [deletingDeckId, setDeletingDeckId] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<ViewMode>('student');
-    const [availableRoles, setAvailableRoles] = useState<ViewMode[]>(['student']); // Everyone is a student by default?
+    const [availableRoles, setAvailableRoles] = useState<ViewMode[]>(['student']);
     const { autoDetect } = useGraphicsStore();
 
     // Mock Data for Gamification (Database update needed later)
@@ -55,7 +56,6 @@ export default function Dashboard() {
     async function checkRoles(uid: string) {
         const roles: ViewMode[] = ['student'];
 
-        // Check Teacher
         const { data: orgMembers } = await supabase
             .from('organization_members')
             .select('role')
@@ -66,15 +66,6 @@ export default function Dashboard() {
             roles.push('teacher');
         }
 
-        // Check Parent (if they have children linked)
-        // Or we can just always show it if they want to access it? 
-        // Better: check if they are a parent in family_members. 
-        // Actually, if I am a parent, I am in family_members as parent_id.
-        // But maybe I haven't added anyone yet. We should probably allow anyone to BECOME a parent.
-        // For MVP, let's just ADD it if they have entries, OR always add it?
-        // Let's always add 'parent' role option if we want to encourage growth, 
-        // OR better: Just show it.
-        // For now, let's always allow switching to Parent View (so they can add children).
         roles.push('parent');
 
         setAvailableRoles(roles);
@@ -101,7 +92,7 @@ export default function Dashboard() {
     }
 
     const renderRoleSwitcher = () => (
-        <div className="flex bg-white/5 rounded-full p-1 mx-4">
+        <div className="hidden md:flex bg-white/5 rounded-full p-1 mx-4">
             {availableRoles.includes('student') && (
                 <button
                     onClick={() => setViewMode('student')}
@@ -147,25 +138,27 @@ export default function Dashboard() {
     }
 
     const renderStudentContent = () => (
-        <main className="px-6 max-w-7xl mx-auto">
-            <div className="flex justify-between items-end mb-8">
+        <main className="px-6 max-w-7xl mx-auto pb-safe">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
                 <div>
                     <h2 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400">
                         {t('Mission Control')}
                     </h2>
                     <p className="text-gray-400 mt-2">{t('Manage your learning journey.')}</p>
                 </div>
-                <div className="flex gap-2">
-                    <ActionButton onClick={() => setIsAiModalOpen(true)} size="md" variant="secondary">
-                        <Sparkles size={20} className="text-purple-300" /> {t('Magic Deck')}
-                    </ActionButton>
-                    <ActionButton onClick={() => setIsModalOpen(true)} size="md">
-                        <Plus size={20} /> {t('New Deck')}
-                    </ActionButton>
+                <div className="flex gap-2 w-full md:w-auto">
+                    <div className="grid grid-cols-2 gap-2 w-full md:flex md:w-auto">
+                        <ActionButton onClick={() => setIsAiModalOpen(true)} size="md" variant="secondary" className="justify-center w-full">
+                            <Sparkles size={20} className="text-purple-300" /> {t('Magic Deck')}
+                        </ActionButton>
+                        <ActionButton onClick={() => setIsModalOpen(true)} size="md" className="justify-center w-full">
+                            <Plus size={20} /> {t('New Deck')}
+                        </ActionButton>
+                    </div>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-24 md:pb-0">
                 {decks.map((deck, idx) => (
                     <MissionCard
                         key={deck.id}
@@ -193,14 +186,13 @@ export default function Dashboard() {
     );
 
     return (
-        <div className="relative min-h-screen text-white overflow-hidden pb-20">
-            {/* Top Bar */}
+        <div className="relative min-h-screen text-white overflow-hidden pb-10 md:pb-20">
+            {/* Top Bar - Simplified for Mobile */}
             <header className="px-6 py-6 flex justify-between items-center max-w-7xl mx-auto">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 max-w-[70%] md:max-w-none">
                     <Avatar level={userStats.level} />
-                    <div>
-                        <h1 className="text-xl font-bold">{t('Welcome Back!')}</h1>
-                        {/* XP Bar only for Student Mode usually, but let's keep it visible */}
+                    <div className="overflow-hidden">
+                        <h1 className="text-xl font-bold truncate">{t('Welcome Back!')}</h1>
                         {viewMode === 'student' && (
                             <>
                                 <div className="w-32 h-2 bg-white/10 rounded-full mt-1 overflow-hidden">
@@ -219,37 +211,48 @@ export default function Dashboard() {
 
                 <div className="flex items-center gap-3">
                     {viewMode === 'student' && (
-                        <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-sm mr-4">
+                        <div className="flex items-center gap-2 px-2 md:px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-sm">
                             <Flame className="text-orange-500 fill-orange-500" size={20} />
-                            <span className="font-bold text-orange-400">{userStats.streak} {t('Days')}</span>
+                            <span className="font-bold text-orange-400 text-sm md:text-base">{userStats.streak}</span>
+                            <span className="hidden md:inline font-bold text-orange-400 ml-1">{t('Days')}</span>
                         </div>
                     )}
 
-                    <button
-                        onClick={() => navigate('/settings')}
-                        className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-all"
-                        title={t('Settings')}
-                    >
-                        <Settings size={22} />
-                    </button>
+                    {/* Desktop Settings/Logout - Hidden on Mobile */}
+                    <div className="hidden md:flex items-center gap-2">
+                        <button
+                            onClick={() => navigate('/settings')}
+                            className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-all"
+                            title={t('Settings')}
+                        >
+                            <Settings size={22} />
+                        </button>
 
-                    <button
-                        onClick={() => {
-                            supabase.auth.signOut();
-                            navigate('/login');
-                        }}
-                        className="p-2 text-gray-400 hover:text-red-400 hover:bg-white/10 rounded-full transition-all"
-                        title={t('Logout')}
-                    >
-                        <LogOut size={22} />
-                    </button>
+                        <button
+                            onClick={() => {
+                                supabase.auth.signOut();
+                                navigate('/login');
+                            }}
+                            className="p-2 text-gray-400 hover:text-red-400 hover:bg-white/10 rounded-full transition-all"
+                            title={t('Logout')}
+                        >
+                            <LogOut size={22} />
+                        </button>
+                    </div>
                 </div>
             </header>
 
             {/* Main Content Area */}
             {viewMode === 'student' && renderStudentContent()}
-            {viewMode === 'teacher' && userId && <TeacherView userId={userId} />}
-            {viewMode === 'parent' && userId && <ParentView userId={userId} />}
+            {viewMode === 'teacher' && userId && <div className="pb-24 md:pb-0"><TeacherView userId={userId} /></div>}
+            {viewMode === 'parent' && userId && <div className="pb-24 md:pb-0"><ParentView userId={userId} /></div>}
+
+            {/* Mobile Bottom Navigation */}
+            <BottomNavigation
+                currentMode={viewMode}
+                onModeChange={setViewMode}
+                availableRoles={availableRoles}
+            />
 
             {/* Modals */}
             {isModalOpen && userId && (
