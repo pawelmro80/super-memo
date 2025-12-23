@@ -72,10 +72,33 @@ export default function DeckDetail() {
     const [isTranslating, setIsTranslating] = useState<boolean>(false);
     const [translationProgress, setTranslationProgress] = useState<{ current: number; total: number } | null>(null);
 
+    // Sparks State
+    const [userSparks, setUserSparks] = useState<number | null>(null);
+    const [showSparksWarning, setShowSparksWarning] = useState(false);
+
     useEffect(() => {
         supabase.auth.getUser().then(({ data }) => {
             setUserId(data.user?.id || null);
             setIsAuthLoading(false);
+
+            // Fetch user's Sparks
+            if (data.user) {
+                supabase
+                    .from('profiles')
+                    .select('ai_credits')
+                    .eq('id', data.user.id)
+                    .single()
+                    .then(({ data: profile }) => {
+                        if (profile) {
+                            const sparks = (profile as any).ai_credits || 0;
+                            setUserSparks(sparks);
+                            // Show warning if low
+                            if (sparks < 50 && sparks > 0) {
+                                setShowSparksWarning(true);
+                            }
+                        }
+                    });
+            }
         });
     }, []);
 
@@ -557,6 +580,70 @@ export default function DeckDetail() {
                 </div>
             </header>
 
+            {/* Sparks Warning Banners */}
+            {userSparks !== null && userSparks === 0 && (
+                <div className="bg-red-500/20 border-2 border-red-500 rounded-xl p-4 mb-6 animate-pulse">
+                    <div className="flex items-start gap-3">
+                        <span className="text-2xl">⚫</span>
+                        <div className="flex-1">
+                            <h4 className="text-white font-bold text-lg mb-1">Keine Sparks mehr! ✨</h4>
+                            <p className="text-gray-300 text-sm mb-3">
+                                Du hast alle Sparks verbraucht. AI-Features sind deaktiviert.
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                                <button
+                                    onClick={() => navigate('/settings')}
+                                    className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-400 hover:to-orange-400 text-white font-bold px-4 py-2 rounded-lg transition-all shadow-lg hover:shadow-xl"
+                                >
+                                    🚀 Sparks kaufen
+                                </button>
+                                <span className="text-gray-400 text-xs py-2">
+                                    oder warte bis zum 1. des Monats
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {userSparks !== null && userSparks > 0 && userSparks < 10 && (
+                <div className="bg-red-500/10 border border-red-500/50 rounded-xl p-4 mb-6">
+                    <div className="flex items-start gap-3">
+                        <span className="text-xl">🔴</span>
+                        <div className="flex-1">
+                            <h4 className="text-white font-bold mb-1">Kritisch wenig Sparks!</h4>
+                            <p className="text-gray-300 text-sm">
+                                Nur noch <strong className="text-red-400">{userSparks} Sparks</strong> übrig.
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => setShowSparksWarning(false)}
+                            className="text-gray-400 hover:text-white transition-colors"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            )}
+            {userSparks !== null && userSparks >= 10 && userSparks < 50 && showSparksWarning && (
+                <div className="bg-yellow-500/10 border border-yellow-500/50 rounded-xl p-4 mb-6">
+                    <div className="flex items-start gap-3">
+                        <span className="text-xl">🟡</span>
+                        <div className="flex-1">
+                            <h4 className="text-white font-bold mb-1">Sparks werden knapp</h4>
+                            <p className="text-gray-300 text-sm">
+                                Noch <strong className="text-yellow-400">{userSparks} Sparks</strong> verfügbar.
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => setShowSparksWarning(false)}
+                            className="text-gray-400 hover:text-white transition-colors"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Deck Languages & Actions */}
             <div className="bg-white/5 border border-white/10 rounded-xl p-3 md:p-4 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-6 text-sm w-full md:w-auto">
@@ -617,18 +704,18 @@ export default function DeckDetail() {
                 <div className="flex gap-2 w-full md:w-auto">
                     <button
                         onClick={() => handleBatchGenerateAudio('front')}
-                        disabled={isBatchGenerating === 'front' || isBatchGenerating === 'back' || isTranslating}
-                        className="flex-1 md:flex-none justify-center text-xs bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-50"
-                        title="Generate audio for all questions without audio (Cost: 5 Sparks/card)"
+                        disabled={userSparks === 0 || isBatchGenerating === 'front' || isBatchGenerating === 'back' || isTranslating}
+                        className="flex-1 md:flex-none justify-center text-xs bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={userSparks === 0 ? "❌ Keine Sparks! Kaufe Sparks oder warte bis zum nächsten Monat" : "Generate audio for all questions without audio (Cost: 5 Sparks/card)"}
                     >
                         {isBatchGenerating === 'front' ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
                         {t('Audio Q')}
                     </button>
                     <button
                         onClick={() => handleBatchGenerateAudio('back')}
-                        disabled={isBatchGenerating === 'back' || isBatchGenerating === 'front' || isTranslating}
-                        className="flex-1 md:flex-none justify-center text-xs bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 border border-pink-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-50"
-                        title="Generate audio for all answers without audio (Cost: 5 Sparks/card)"
+                        disabled={userSparks === 0 || isBatchGenerating === 'back' || isBatchGenerating === 'front' || isTranslating}
+                        className="flex-1 md:flex-none justify-center text-xs bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 border border-pink-500/30 px-3 py-2 rounded-lg transition-all flex items-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={userSparks === 0 ? "❌ Keine Sparks! Kaufe Sparks oder warte bis zum nächsten Monat" : "Generate audio for all answers without audio (Cost: 5 Sparks/card)"}
                     >
                         {isBatchGenerating === 'back' ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
                         {t('Audio A')}
@@ -645,24 +732,27 @@ export default function DeckDetail() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <button
                         onClick={() => handleExpandDeck('easier')}
-                        disabled={isTranslating}
-                        className="bg-green-500/10 hover:bg-green-500/20 text-green-300 border border-green-500/30 px-4 py-3 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                        disabled={userSparks === 0 || isTranslating}
+                        className="bg-green-500/10 hover:bg-green-500/20 text-green-300 border border-green-500/30 px-4 py-3 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={userSparks === 0 ? "❌ Keine Sparks! Upgrade benötigt" : "Add 10 easier cards (10 Sparks)"}
                     >
                         {isTranslating ? <Loader2 size={16} className="animate-spin" /> : <span>🌱</span>}
                         {t('Add 10 Easier')}
                     </button>
                     <button
                         onClick={() => handleExpandDeck('similar')}
-                        disabled={isTranslating}
-                        className="bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 px-4 py-3 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                        disabled={userSparks === 0 || isTranslating}
+                        className="bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 px-4 py-3 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={userSparks === 0 ? "❌ Keine Sparks! Upgrade benötigt" : "Add 10 similar cards (10 Sparks)"}
                     >
                         {isTranslating ? <Loader2 size={16} className="animate-spin" /> : <span>⚖️</span>}
                         {t('Add 10 Similar')}
                     </button>
                     <button
                         onClick={() => handleExpandDeck('harder')}
-                        disabled={isTranslating}
-                        className="bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 px-4 py-3 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                        disabled={userSparks === 0 || isTranslating}
+                        className="bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 px-4 py-3 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={userSparks === 0 ? "❌ Keine Sparks! Upgrade benötigt" : "Add 10 harder cards (10 Sparks)"}
                     >
                         {isTranslating ? <Loader2 size={16} className="animate-spin" /> : <span>🔥</span>}
                         {t('Add 10 Harder')}
