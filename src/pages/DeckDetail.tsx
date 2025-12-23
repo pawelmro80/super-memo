@@ -400,7 +400,6 @@ export default function DeckDetail() {
             // 3. Insert into DB
             const cardsToInsert = newCards.map(nc => ({
                 deck_id: id,
-                user_id: userId,
                 content_front: { text: nc.front, type: 'text' },
                 content_back: { text: nc.back, type: 'text' },
                 type: 'text'
