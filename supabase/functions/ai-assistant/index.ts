@@ -144,8 +144,8 @@ NO markdown. NO explanations. ONLY return the JSON.
 
             if (!response.ok) {
                 const errText = await response.text();
-                console.error("OpenAI Audio Error", errText);
-                throw new Error(`OpenAI Audio Error: ${response.statusText}`);
+                console.error("OpenAI Audio Error - Status:", response.status, "Response:", errText);
+                throw new Error(`OpenAI Audio Error: ${response.status} - ${errText}`);
             }
 
             const arrayBuffer = await response.arrayBuffer();

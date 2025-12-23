@@ -23,14 +23,20 @@ export default function Settings() {
                     .select('app_language, ai_credits')
                     .eq('id', data.user.id)
                     .single()
-                    .then(({ data: profile }) => {
+                    .then(({ data: profile, error }) => {
+                        if (error) {
+                            console.error("Failed to load profile:", error);
+                            return;
+                        }
                         if (profile) {
                             const p = profile as any;
+                            console.log("Profile loaded:", p); // Debug log
                             if (p.app_language) {
                                 setLanguage(p.app_language);
                                 i18n.changeLanguage(p.app_language);
                             }
                             if (p.ai_credits !== undefined) {
+                                console.log("Setting credits:", p.ai_credits); // Debug log
                                 setCredits(p.ai_credits);
                             }
                         }
